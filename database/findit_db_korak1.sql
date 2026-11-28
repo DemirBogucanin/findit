@@ -16,9 +16,9 @@
 --    Prije importa na postojecu bazu napravite backup.
 --
 --  Testni nalozi (lozinka se cuva kao SHA-256 hash):
---    admin@findit.ba   / admin123      (uloga: Admin)
---    amar@student.ba   / korisnik123   (uloga: Korisnik)
---    lejla@student.ba  / korisnik123   (uloga: Korisnik)
+--    admin@findit.rs   / admin123      (uloga: Admin)
+--    amar@student.rs   / korisnik123   (uloga: Korisnik)
+--    lejla@student.rs  / korisnik123   (uloga: Korisnik)
 -- =====================================================================
 
 SET NAMES utf8mb4;
@@ -185,11 +185,11 @@ CREATE TABLE poklapanja (
 INSERT INTO korisnici
     (korisnik_id, ime, prezime, email, lozinka_hash, telefon, uloga)
 VALUES
-    (1, 'Admin', 'FindIt', 'admin@findit.ba',
+    (1, 'Admin', 'FindIt', 'admin@findit.rs',
      SHA2('admin123', 256), '033 555 100', 'Admin'),
-    (2, 'Amar', 'Hodžić', 'amar@student.ba',
+    (2, 'Amar', 'Hodžić', 'amar@student.rs',
      SHA2('korisnik123', 256), '061 111 222', 'Korisnik'),
-    (3, 'Lejla', 'Karić', 'lejla@student.ba',
+    (3, 'Lejla', 'Karić', 'lejla@student.rs',
      SHA2('korisnik123', 256), '062 333 444', 'Korisnik');
 
 ALTER TABLE korisnici AUTO_INCREMENT = 4;
@@ -235,35 +235,35 @@ INSERT INTO predmeti
 VALUES
     (1, 2, 1, 2, 'Izgubljeno', 'Samsung Galaxy S21 crni',
      'Crni telefon sa providnom maskom i napuklim ekranom u donjem desnom uglu. Na pozadini je tamna fotografija.',
-     '2026-11-18', 'Aktivan', 'amar@student.ba'),
+     '2026-11-18', 'Aktivan', 'amar@student.rs'),
 
     (2, 3, 1, 2, 'Nađeno', 'Crni Samsung telefon',
      'Pronađen crni Samsung telefon u čitaonici biblioteke, sa providnom maskom. Predat dežurnom bibliotekaru.',
-     '2026-11-19', 'Aktivan', 'lejla@student.ba'),
+     '2026-11-19', 'Aktivan', 'lejla@student.rs'),
 
     (3, 2, 3, 3, 'Izgubljeno', 'Svežanj ključeva sa crvenim privjeskom',
      'Tri ključa na prstenu sa crvenim privjeskom u obliku auta. Izgubljeni nakon ručka u kanti.',
-     '2026-11-15', 'Aktivan', 'amar@student.ba'),
+     '2026-11-15', 'Aktivan', 'amar@student.rs'),
 
     (4, 3, 3, 4, 'Nađeno', 'Ključevi sa crvenim privjeskom',
      'Nađen svežanj od tri ključa sa crvenim privjeskom na klupi u parku ispred fakulteta.',
-     '2026-11-16', 'Aktivan', 'lejla@student.ba'),
+     '2026-11-16', 'Aktivan', 'lejla@student.rs'),
 
     (5, 2, 2, 1, 'Izgubljeno', 'Smeđi kožni novčanik',
      'Smeđi kožni novčanik sa studentskom karticom i manjim iznosom novca. Izgubljen u amfiteatru A.',
-     '2026-11-10', 'Vraćen', 'amar@student.ba'),
+     '2026-11-10', 'Vraćen', 'amar@student.rs'),
 
     (6, 3, 2, 1, 'Nađeno', 'Kožni novčanik smeđe boje',
      'Pronađen smeđi kožni novčanik u amfiteatru A nakon predavanja. Vlasniku vraćen isti dan.',
-     '2026-11-11', 'Vraćen', 'lejla@student.ba'),
+     '2026-11-11', 'Vraćen', 'lejla@student.rs'),
 
     (7, 2, 5, 6, 'Izgubljeno', 'Crni ruksak Nike',
      'Crni ruksak marke Nike sa sivim detaljima, u njemu laptop i punjač. Izgubljen na parkingu.',
-     '2026-11-21', 'Aktivan', 'amar@student.ba'),
+     '2026-11-21', 'Aktivan', 'amar@student.rs'),
 
     (8, 3, 6, 5, 'Nađeno', 'Bežične slušalice JBL',
      'Nađene bijele bežične slušalice JBL u svlačionici sportskog centra.',
-     '2026-11-20', 'Aktivan', 'lejla@student.ba');
+     '2026-11-20', 'Aktivan', 'lejla@student.rs');
 
 ALTER TABLE predmeti AUTO_INCREMENT = 9;
 

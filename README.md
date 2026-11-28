@@ -36,9 +36,9 @@ Testni nalozi:
 
 | Email | Lozinka | Uloga |
 |---|---|---|
-| `admin@findit.ba` | `admin123` | Admin |
-| `amar@student.ba` | `korisnik123` | Korisnik |
-| `lejla@student.ba` | `korisnik123` | Korisnik |
+| `admin@findit.rs` | `admin123` | Admin |
+| `amar@student.rs` | `korisnik123` | Korisnik |
+| `lejla@student.rs` | `korisnik123` | Korisnik |
 
 > Lozinke se u bazi čuvaju kao SHA-256 hash, ne kao običan tekst.
 
