@@ -1,22 +1,42 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+﻿using FindIt.DataAccess;
+using FindIt.Forms;
 
-namespace findit
+namespace FindIt;
+
+internal static class Program
 {
-    internal static class Program
+    /// <summary>
+    /// Ulazna tačka aplikacije.
+    /// </summary>
+    [STAThread]
+    private static void Main(string[] args)
     {
-        /// <summary>
-        /// The main entry point for the application.
-        /// </summary>
-        [STAThread]
-        static void Main()
+        // Dijagnostički režim: provjera baze bez pokretanja forme.
+        // Primjer: dotnet run --project findit -- --test-db
+        if (args.Any(arg => string.Equals(arg, "--test-db", StringComparison.OrdinalIgnoreCase)))
         {
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new Form1());
+            TestDatabaseConnection();
+            return;
+        }
+
+        ApplicationConfiguration.Initialize();
+        Application.Run(new ConnectionTestForm());
+    }
+
+    /// <summary>
+    /// Otvara konekciju i vraća exit code 0 (uspjeh) ili 1 (greška).
+    /// </summary>
+    private static void TestDatabaseConnection()
+    {
+        try
+        {
+            DatabaseConnection.TestConnection();
+            Console.WriteLine("Konekcija sa bazom findit_db je uspješna.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("Greška pri konekciji sa bazom: " + ex.Message);
+            Environment.ExitCode = 1;
         }
     }
 }
