@@ -7,7 +7,7 @@ Informacioni sistem za evidenciju, pretragu i automatsko uparivanje izgubljenih 
 - C# / .NET 8 (`net8.0-windows`) Windows Forms
 - MySQL / MariaDB (XAMPP)
 - `MySql.Data` (Connector/NET) preko NuGet paketa, parametrizovani upiti
-- Slojevita arhitektura: `Models`, `DataAccess`, `Forms` (+ `Services` u narednim koracima)
+- Slojevita arhitektura: `Models`, `DataAccess`, `Services`, `Forms`
 
 ## Struktura projekta
 
@@ -18,8 +18,9 @@ findit/
 │   └── legacy/                   # starije skripte (samo za referencu)
 ├── findit/                       # C# WinForms projekat
 │   ├── DataAccess/               # DatabaseConnection, repozitorijumi
-│   ├── Forms/                    # forme (trenutno privremena forma za provjeru konekcije)
+│   ├── Forms/                    # prijava, registracija, glavna forma, unos/izmjena predmeta
 │   ├── Models/                   # domen modeli i konstante statusa
+│   ├── Services/                 # poslovna logika (autentifikacija, predmeti, hash lozinki)
 │   ├── appsettings.json          # connection string
 │   └── findit.csproj
 ├── global.json                   # pinovana .NET 8 SDK verzija
@@ -65,12 +66,20 @@ dotnet run --project findit/findit.csproj -- --test-db
 
 Connection string se nalazi u `findit/appsettings.json` (ključ `findit_db`) i automatski se kopira pored izvršne datoteke.
 
+## Funkcionalnosti (Koraci 3–4)
+
+- Prijava postojećih korisnika i registracija novih naloga; lozinke se čuvaju kao SHA-256 hash.
+- Uloge `Admin` i `Korisnik`: korisnik mijenja i briše samo svoje predmete, Admin može sve.
+- Glavna forma prikazuje sve predmete u `DataGridView` (tip, naziv, kategorija, lokacija, datum, status, kontakt).
+- Dodavanje, izmjena (dvoklik na red) i brisanje predmeta kroz forme; svi upiti su parametrizovani.
+- Odjava vraća korisnika na formu za prijavu.
+
 ## Plan razvoja
 
 - [x] **Korak 1** — Dizajn MySQL baze (DDL, PK/FK, indeksi, testni podaci)
 - [x] **Korak 2** — .NET 8 struktura projekta, `DatabaseConnection`, modeli
-- [ ] **Korak 3** — Prijava i registracija (`loginFrm`, `UserRepository`)
-- [ ] **Korak 4** — Glavna forma i CRUD nad predmetima (`mainFrm`, `ItemRepository`)
+- [x] **Korak 3** — Prijava i registracija (`loginFrm`, `UserRepository`)
+- [x] **Korak 4** — Glavna forma i CRUD nad predmetima (`mainFrm`, `ItemRepository`)
 - [ ] **Korak 5** — Napredna pretraga i automatsko uparivanje (`MatchingService`)
 - [ ] **Korak 6** — Statistika, izveštaji i verifikacija statusa „Vraćeno“
 

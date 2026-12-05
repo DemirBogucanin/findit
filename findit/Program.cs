@@ -20,7 +20,7 @@ internal static class Program
         }
 
         ApplicationConfiguration.Initialize();
-        Application.Run(new ConnectionTestForm());
+        Application.Run(new LoginForm());
     }
 
     /// <summary>
