@@ -1,7 +1,7 @@
 namespace FindIt.Models;
 
 /// <summary>
-/// Dozvoljene vrijednosti kolone <c>tip</c> u tabeli <c>predmeti</c>.
+/// Dozvoljene vrednosti kolone <c>tip</c> u tabeli <c>predmeti</c>.
 /// </summary>
 public static class TipPredmeta
 {

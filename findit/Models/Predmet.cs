@@ -14,7 +14,7 @@ public class Predmet
     public int LokacijaId { get; set; }
 
     /// <summary>
-    /// Vrijednost iz <see cref="TipPredmeta"/>.
+    /// Vrednost iz <see cref="TipPredmeta"/>.
     /// </summary>
     public string Tip { get; set; } = TipPredmeta.Izgubljeno;
 
@@ -25,7 +25,7 @@ public class Predmet
     public DateTime DatumDogadjaja { get; set; } = DateTime.Today;
 
     /// <summary>
-    /// Vrijednost iz <see cref="StatusPredmeta"/>.
+    /// Vrednost iz <see cref="StatusPredmeta"/>.
     /// </summary>
     public string Status { get; set; } = StatusPredmeta.Aktivan;
 
@@ -33,7 +33,7 @@ public class Predmet
 
     public DateTime DatumKreiranja { get; set; } = DateTime.Now;
 
-    public DateTime DatumIzmjene { get; set; } = DateTime.Now;
+    public DateTime DatumIzmene { get; set; } = DateTime.Now;
 
     // Dodatna polja koja puni JOIN upit (prikaz u DataGridView-u).
     public string KorisnikPunoIme { get; set; } = string.Empty;

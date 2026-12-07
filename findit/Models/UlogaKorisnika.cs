@@ -1,7 +1,7 @@
 namespace FindIt.Models;
 
 /// <summary>
-/// Dozvoljene vrijednosti kolone <c>uloga</c> u tabeli <c>korisnici</c>.
+/// Dozvoljene vrednosti kolone <c>uloga</c> u tabeli <c>korisnici</c>.
 /// </summary>
 public static class UlogaKorisnika
 {

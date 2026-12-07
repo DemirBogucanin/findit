@@ -5,12 +5,17 @@ using FindIt.Services;
 namespace FindIt.Forms;
 
 /// <summary>
-/// Forma za unos i izmjenu predmeta.
+/// Forma za unos i izmenu predmeta.
 /// </summary>
 public partial class ItemForm : Form
 {
     private readonly ItemService _itemService = new();
     private Predmet? _postojeciPredmet;
+
+    /// <summary>
+    /// Predmet koji je uspešno sačuvan (koristi se za prikaz poklapanja).
+    /// </summary>
+    public Predmet? SacuvaniPredmet { get; private set; }
 
     public ItemForm()
     {
@@ -19,7 +24,7 @@ public partial class ItemForm : Form
     }
 
     /// <summary>
-    /// Postavlja predmet koji se mijenja. Ako se ne pozove, forma je u režimu unosa.
+    /// Postavlja predmet koji se menja. Ako se ne pozove, forma je u režimu unosa.
     /// </summary>
     public void PostaviPredmet(Predmet predmet)
     {
@@ -29,7 +34,13 @@ public partial class ItemForm : Form
     private async void ItemForm_Load(object? sender, EventArgs e)
     {
         cmbTip.Items.AddRange(TipPredmeta.Svi);
-        cmbStatus.Items.AddRange(StatusPredmeta.Svi);
+        cmbStatus.Items.AddRange(StatusPredmeta.SviZaUnos);
+
+        if (_postojeciPredmet?.Status == StatusPredmeta.Vracen)
+        {
+            cmbStatus.Items.Add(StatusPredmeta.Vracen);
+        }
+
         cmbTip.SelectedItem = _postojeciPredmet?.Tip ?? TipPredmeta.Izgubljeno;
         cmbStatus.SelectedItem = _postojeciPredmet?.Status ?? StatusPredmeta.Aktivan;
 
@@ -147,16 +158,17 @@ public partial class ItemForm : Form
         };
 
         PostaviZauzeto(true);
-        bool uspjesno = false;
+        bool uspesno = false;
 
         try
         {
-            await _itemService.SacuvajAsync(
+            predmet.PredmetId = await _itemService.SacuvajAsync(
                 predmet,
                 KorisnikSession.KorisnikId,
                 KorisnikSession.Uloga == UlogaKorisnika.Admin);
 
-            uspjesno = true;
+            SacuvaniPredmet = predmet;
+            uspesno = true;
         }
         catch (ArgumentException ex)
         {
@@ -172,13 +184,13 @@ public partial class ItemForm : Form
         }
         finally
         {
-            if (!uspjesno && !IsDisposed)
+            if (!uspesno && !IsDisposed)
             {
                 PostaviZauzeto(false);
             }
         }
 
-        if (uspjesno)
+        if (uspesno)
         {
             DialogResult = DialogResult.OK;
             Close();

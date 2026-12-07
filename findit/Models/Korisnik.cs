@@ -21,7 +21,7 @@ public class Korisnik
     public string? Telefon { get; set; }
 
     /// <summary>
-    /// Vrijednost iz <see cref="UlogaKorisnika"/>.
+    /// Vrednost iz <see cref="UlogaKorisnika"/>.
     /// </summary>
     public string Uloga { get; set; } = UlogaKorisnika.Korisnik;
 

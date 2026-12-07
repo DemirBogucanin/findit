@@ -5,7 +5,7 @@ using FindIt.Services;
 namespace FindIt.Forms;
 
 /// <summary>
-/// Forma za registraciju novog korisnika (uloga se uvijek postavlja na „Korisnik“).
+/// Forma za registraciju novog korisnika (uloga se uvek postavlja na „Korisnik“).
 /// </summary>
 public partial class RegisterForm : Form
 {
@@ -26,7 +26,7 @@ public partial class RegisterForm : Form
         PrikaziPoruku(string.Empty);
         PostaviZauzeto(true);
 
-        bool uspjesno = false;
+        bool uspesno = false;
 
         try
         {
@@ -39,11 +39,11 @@ public partial class RegisterForm : Form
                 txtTelefon.Text);
 
             RegistrovaniEmail = korisnik.Email;
-            uspjesno = true;
+            uspesno = true;
 
             MessageBox.Show(
                 this,
-                "Registracija je uspješna. Sada se možete prijaviti.",
+                "Registracija je uspešna. Sada se možete prijaviti.",
                 "Registracija",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
@@ -62,13 +62,13 @@ public partial class RegisterForm : Form
         }
         finally
         {
-            if (!uspjesno && !IsDisposed)
+            if (!uspesno && !IsDisposed)
             {
                 PostaviZauzeto(false);
             }
         }
 
-        if (uspjesno)
+        if (uspesno)
         {
             DialogResult = DialogResult.OK;
             Close();

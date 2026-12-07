@@ -5,7 +5,7 @@ using FindIt.Services;
 namespace FindIt.Forms;
 
 /// <summary>
-/// Forma za prijavu korisnika. Nakon uspješne prijave otvara <see cref="MainForm"/>.
+/// Forma za prijavu korisnika. Nakon uspešne prijave otvara <see cref="MainForm"/>.
 /// </summary>
 public partial class LoginForm : Form
 {
@@ -29,7 +29,7 @@ public partial class LoginForm : Form
         {
             txtEmail.Text = forma.RegistrovaniEmail;
             txtLozinka.Clear();
-            PrikaziPoruku("Registracija je uspješna. Možete se prijaviti.", false);
+            PrikaziPoruku("Registracija je uspešna. Možete se prijaviti.", false);
             txtLozinka.Focus();
         }
     }
@@ -93,7 +93,7 @@ public partial class LoginForm : Form
         {
             KorisnikSession.Logout();
             txtLozinka.Clear();
-            PrikaziPoruku("Uspješno ste se odjavili.", false);
+            PrikaziPoruku("Uspešno ste se odjavili.", false);
             Show();
             WindowState = FormWindowState.Normal;
             Activate();

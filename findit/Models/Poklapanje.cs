@@ -17,7 +17,7 @@ public class Poklapanje
     public decimal ProcenatSlicnosti { get; set; }
 
     /// <summary>
-    /// Vrijednost iz <see cref="StatusPoklapanja"/>.
+    /// Vrednost iz <see cref="StatusPoklapanja"/>.
     /// </summary>
     public string Status { get; set; } = StatusPoklapanja.Predlozeno;
 
@@ -27,4 +27,8 @@ public class Poklapanje
     public string IzgubljeniNaziv { get; set; } = string.Empty;
 
     public string PronadjeniNaziv { get; set; } = string.Empty;
+
+    public int IzgubljeniKorisnikId { get; set; }
+
+    public int PronadjeniKorisnikId { get; set; }
 }

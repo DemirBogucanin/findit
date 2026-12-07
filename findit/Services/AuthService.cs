@@ -14,7 +14,7 @@ public class AuthService
     private readonly UserRepository _userRepository = new();
 
     /// <summary>
-    /// Provjerava kredencijale. Vraća korisnika ako su ispravni, inače <c>null</c>.
+    /// Proverava kredencijale. Vraća korisnika ako su ispravni, inače <c>null</c>.
     /// </summary>
     public async Task<Korisnik?> PrijaviAsync(
         string email,
@@ -59,7 +59,7 @@ public class AuthService
 
         if (await _userRepository.EmailExistsAsync(email, cancellationToken))
         {
-            throw new InvalidOperationException("Korisnik sa unijetim emailom već postoji.");
+            throw new InvalidOperationException("Korisnik sa unetim emailom već postoji.");
         }
 
         Korisnik korisnik = new()
@@ -80,7 +80,7 @@ public class AuthService
         catch (MySqlException ex) when (ex.Number == 1062)
         {
             // MySQL greška za narušeni UNIQUE indeks (email).
-            throw new InvalidOperationException("Korisnik sa unijetim emailom već postoji.", ex);
+            throw new InvalidOperationException("Korisnik sa unetim emailom već postoji.", ex);
         }
 
         return korisnik;

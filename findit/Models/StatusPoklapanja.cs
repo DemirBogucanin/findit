@@ -1,7 +1,7 @@
 namespace FindIt.Models;
 
 /// <summary>
-/// Dozvoljene vrijednosti kolone <c>status</c> u tabeli <c>poklapanja</c>.
+/// Dozvoljene vrednosti kolone <c>status</c> u tabeli <c>poklapanja</c>.
 /// </summary>
 public static class StatusPoklapanja
 {

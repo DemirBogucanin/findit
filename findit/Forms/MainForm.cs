@@ -5,12 +5,17 @@ using FindIt.Services;
 namespace FindIt.Forms;
 
 /// <summary>
-/// Glavna forma: prikaz svih predmeta i CRUD operacije.
-/// Korisnik mijenja samo svoje predmete, Admin može sve.
+/// Glavna forma: prikaz, pretraga i CRUD operacije nad predmetima.
+/// Korisnik menja samo svoje predmete, Admin može sve.
 /// </summary>
 public partial class MainForm : Form
 {
     private readonly ItemService _itemService = new();
+    private readonly MatchingService _matchingService = new();
+    private readonly System.Windows.Forms.Timer _pretragaTimer = new() { Interval = 350 };
+
+    private CancellationTokenSource? _pretragaCts;
+    private bool _popunjavanjeFiltera = true;
 
     /// <summary>
     /// Postavlja se na <c>true</c> kada korisnik klikne „Odjavi se“.
@@ -23,6 +28,7 @@ public partial class MainForm : Form
     {
         InitializeComponent();
         KonfigurisiGrid();
+        _pretragaTimer.Tick += PretragaTimer_Tick;
     }
 
     private async void MainForm_Load(object? sender, EventArgs e)
@@ -38,6 +44,8 @@ public partial class MainForm : Form
         lblKorisnik.Text = $"Prijavljen: {KorisnikSession.PunoIme} ({KorisnikSession.Uloga})";
         Text = $"FindIt - {KorisnikSession.PunoIme}";
 
+        await UcitajFiltereAsync();
+        _popunjavanjeFiltera = false;
         await UcitajPredmeteAsync();
     }
 
@@ -92,32 +100,118 @@ public partial class MainForm : Form
     }
 
     /// <summary>
-    /// Učitava sve predmete iz baze i puni DataGridView.
+    /// Punjenje filtera šifrarnicima. Tokom punjenja se ne pokreće pretraga.
+    /// </summary>
+    private async Task UcitajFiltereAsync()
+    {
+        try
+        {
+            List<Kategorija> kategorije = new()
+            {
+                new Kategorija { KategorijaId = 0, Naziv = "Sve kategorije" }
+            };
+            kategorije.AddRange(await _itemService.GetKategorijeAsync());
+
+            cmbKategorijaFilter.DataSource = kategorije;
+            cmbKategorijaFilter.DisplayMember = nameof(Kategorija.Naziv);
+            cmbKategorijaFilter.ValueMember = nameof(Kategorija.KategorijaId);
+            cmbKategorijaFilter.SelectedIndex = 0;
+
+            List<Lokacija> lokacije = new()
+            {
+                new Lokacija { LokacijaId = 0, Naziv = "Sve lokacije" }
+            };
+            lokacije.AddRange(await _itemService.GetLokacijeAsync());
+
+            cmbLokacijaFilter.DataSource = lokacije;
+            cmbLokacijaFilter.DisplayMember = nameof(Lokacija.Naziv);
+            cmbLokacijaFilter.ValueMember = nameof(Lokacija.LokacijaId);
+            cmbLokacijaFilter.SelectedIndex = 0;
+
+            cmbTipFilter.Items.Add("Svi");
+            cmbTipFilter.Items.AddRange(TipPredmeta.Svi);
+            cmbTipFilter.SelectedIndex = 0;
+
+            cmbStatusFilter.Items.Add("Svi");
+            cmbStatusFilter.Items.AddRange(StatusPredmeta.Svi);
+            cmbStatusFilter.SelectedIndex = 0;
+
+            dtpOd.Value = DateTime.Today.AddMonths(-1);
+            dtpOd.Checked = false;
+            dtpDo.Value = DateTime.Today;
+            dtpDo.Checked = false;
+        }
+        catch (Exception ex)
+        {
+            PostaviPoruku("Greška pri učitavanju filtera.", true);
+            MessageBox.Show(this, "Neuspešno učitavanje filtera iz baze:\n\n" + ex.Message,
+                "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private PretragaFilter SastaviFilter()
+    {
+        int? kategorijaId = cmbKategorijaFilter.SelectedValue is int k && k > 0 ? k : null;
+        int? lokacijaId = cmbLokacijaFilter.SelectedValue is int l && l > 0 ? l : null;
+
+        return new PretragaFilter
+        {
+            Tekst = txtPretraga.Text,
+            KategorijaId = kategorijaId,
+            LokacijaId = lokacijaId,
+            Tip = cmbTipFilter.SelectedIndex > 0 ? cmbTipFilter.SelectedItem?.ToString() : null,
+            Status = cmbStatusFilter.SelectedIndex > 0 ? cmbStatusFilter.SelectedItem?.ToString() : null,
+            DatumOd = dtpOd.Checked ? dtpOd.Value.Date : null,
+            DatumDo = dtpDo.Checked ? dtpDo.Value.Date : null,
+            KorisnikId = chkSamoMoji.Checked ? KorisnikSession.KorisnikId : null
+        };
+    }
+
+    /// <summary>
+    /// Učitava predmete prema trenutnom filteru i puni DataGridView.
+    /// Prethodni zahtev se otkazuje ako je korisnik brzo promenio filter.
     /// </summary>
     private async Task UcitajPredmeteAsync()
     {
+        _pretragaCts?.Cancel();
+        CancellationTokenSource cts = new();
+        _pretragaCts = cts;
+
         PostaviPoruku("Učitavanje predmeta...", false);
-        btnOsvjezi.Enabled = false;
 
         try
         {
-            List<Predmet> predmeti = await _itemService.GetAllAsync();
+            List<Predmet> predmeti = await _itemService.PretraziAsync(SastaviFilter(), cts.Token);
+
+            if (cts.IsCancellationRequested)
+            {
+                return;
+            }
 
             dgvPredmeti.DataSource = null;
             dgvPredmeti.DataSource = predmeti;
-            lblUkupno.Text = $"Ukupno predmeta: {predmeti.Count}";
+            lblUkupno.Text = $"Pronađeno predmeta: {predmeti.Count}";
             PostaviPoruku(string.Empty, false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Noviji zahtev je preuzeo pretragu.
         }
         catch (Exception ex)
         {
             PostaviPoruku("Greška pri učitavanju.", true);
-            MessageBox.Show(this, "Neuspješno učitavanje predmeta iz baze:\n\n" + ex.Message,
+            MessageBox.Show(this, "Neuspešno učitavanje predmeta iz baze:\n\n" + ex.Message,
                 "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally
         {
-            btnOsvjezi.Enabled = true;
-            AzurirajDugmice();
+            if (_pretragaCts == cts)
+            {
+                _pretragaCts = null;
+                AzurirajDugmice();
+            }
+
+            cts.Dispose();
         }
     }
 
@@ -126,7 +220,7 @@ public partial class MainForm : Form
         return dgvPredmeti.CurrentRow?.DataBoundItem as Predmet;
     }
 
-    private bool SmijeMijenjati(Predmet predmet)
+    private bool MozeMenjati(Predmet predmet)
     {
         return JeAdmin || predmet.KorisnikId == KorisnikSession.KorisnikId;
     }
@@ -134,10 +228,12 @@ public partial class MainForm : Form
     private void AzurirajDugmice()
     {
         Predmet? predmet = DajSelektovaniPredmet();
-        bool dozvoljeno = predmet is not null && SmijeMijenjati(predmet);
+        bool dozvoljeno = predmet is not null && MozeMenjati(predmet);
 
         btnIzmeni.Enabled = dozvoljeno;
         btnObrisi.Enabled = dozvoljeno;
+        btnPoklapanja.Enabled = predmet is not null;
+        btnVraceno.Enabled = dozvoljeno && predmet?.Status == StatusPredmeta.Pronadjen;
     }
 
     private async void btnNovi_Click(object? sender, EventArgs e)
@@ -147,6 +243,11 @@ public partial class MainForm : Form
         if (forma.ShowDialog(this) == DialogResult.OK)
         {
             await UcitajPredmeteAsync();
+
+            if (forma.SacuvaniPredmet is not null)
+            {
+                await PrikaziPoklapanjaAsync(forma.SacuvaniPredmet, automatski: true);
+            }
         }
     }
 
@@ -164,9 +265,9 @@ public partial class MainForm : Form
             return;
         }
 
-        if (!SmijeMijenjati(predmet))
+        if (!MozeMenjati(predmet))
         {
-            MessageBox.Show(this, "Možete mijenjati samo svoje predmete.",
+            MessageBox.Show(this, "Možete menjati samo svoje predmete.",
                 "Nedozvoljena akcija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
@@ -177,7 +278,119 @@ public partial class MainForm : Form
         if (forma.ShowDialog(this) == DialogResult.OK)
         {
             await UcitajPredmeteAsync();
+
+            if (forma.SacuvaniPredmet is not null)
+            {
+                await PrikaziPoklapanjaAsync(forma.SacuvaniPredmet, automatski: true);
+            }
         }
+    }
+
+    private async Task PrikaziPoklapanjaAsync(Predmet predmet, bool automatski)
+    {
+        try
+        {
+            List<Poklapanje> poklapanja = await _matchingService.PronadjiIPredloziAsync(predmet.PredmetId);
+            int predloga = poklapanja.Count(p => p.Status == StatusPoklapanja.Predlozeno);
+
+            if (automatski && predloga == 0)
+            {
+                PostaviPoruku("Nema novih predloga poklapanja.", false);
+                return;
+            }
+
+            using PoklapanjaForm forma = new(predmet);
+            forma.ShowDialog(this);
+            await UcitajPredmeteAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Greška pri uparivanju predmeta:\n\n" + ex.Message,
+                "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private async void btnPoklapanja_Click(object? sender, EventArgs e)
+    {
+        Predmet? predmet = DajSelektovaniPredmet();
+
+        if (predmet is null)
+        {
+            return;
+        }
+
+        await PrikaziPoklapanjaAsync(predmet, automatski: false);
+    }
+
+    private async void btnVraceno_Click(object? sender, EventArgs e)
+    {
+        Predmet? predmet = DajSelektovaniPredmet();
+
+        if (predmet is null)
+        {
+            return;
+        }
+
+        if (!MozeMenjati(predmet))
+        {
+            MessageBox.Show(this, "Možete menjati samo svoje predmete.",
+                "Nedozvoljena akcija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        if (predmet.Status != StatusPredmeta.Pronadjen)
+        {
+            MessageBox.Show(this,
+                "Predmet mora biti pronađen pre nego što ga označite kao vraćen.",
+                "Status „Vraćen“", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        DialogResult potvrda = MessageBox.Show(
+            this,
+            $"Označiti predmet „{predmet.Naziv}“ kao vraćen?\n\n" +
+            "Ako postoji potvrđeno poklapanje, i povezani predmet će biti označen kao vraćen.",
+            "Potvrda statusa „Vraćen“",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question,
+            MessageBoxDefaultButton.Button2);
+
+        if (potvrda != DialogResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            int broj = await _itemService.OznaciVracenoAsync(
+                predmet.PredmetId,
+                KorisnikSession.KorisnikId,
+                JeAdmin);
+
+            PostaviPoruku($"Broj predmeta označenih kao vraćeni: {broj}.", false);
+            await UcitajPredmeteAsync();
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            MessageBox.Show(this, ex.Message, "Nedozvoljena akcija",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        catch (InvalidOperationException ex)
+        {
+            MessageBox.Show(this, ex.Message, "Status „Vraćen“",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Greška pri promeni statusa:\n\n" + ex.Message,
+                "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void btnStatistika_Click(object? sender, EventArgs e)
+    {
+        using StatisticsForm forma = new();
+        forma.ShowDialog(this);
     }
 
     private async void btnObrisi_Click(object? sender, EventArgs e)
@@ -189,7 +402,7 @@ public partial class MainForm : Form
             return;
         }
 
-        if (!SmijeMijenjati(predmet))
+        if (!MozeMenjati(predmet))
         {
             MessageBox.Show(this, "Možete brisati samo svoje predmete.",
                 "Nedozvoljena akcija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -230,8 +443,52 @@ public partial class MainForm : Form
         }
     }
 
-    private async void btnOsvjezi_Click(object? sender, EventArgs e)
+    private async void btnOsvezi_Click(object? sender, EventArgs e)
     {
+        await UcitajPredmeteAsync();
+    }
+
+    private void btnResetFilter_Click(object? sender, EventArgs e)
+    {
+        _popunjavanjeFiltera = true;
+
+        txtPretraga.Clear();
+        cmbKategorijaFilter.SelectedIndex = 0;
+        cmbLokacijaFilter.SelectedIndex = 0;
+        cmbTipFilter.SelectedIndex = 0;
+        cmbStatusFilter.SelectedIndex = 0;
+        dtpOd.Checked = false;
+        dtpDo.Checked = false;
+        chkSamoMoji.Checked = false;
+
+        _popunjavanjeFiltera = false;
+        _ = UcitajPredmeteAsync();
+    }
+
+    private void txtPretraga_TextChanged(object? sender, EventArgs e)
+    {
+        if (_popunjavanjeFiltera)
+        {
+            return;
+        }
+
+        _pretragaTimer.Stop();
+        _pretragaTimer.Start();
+    }
+
+    private async void PretragaTimer_Tick(object? sender, EventArgs e)
+    {
+        _pretragaTimer.Stop();
+        await UcitajPredmeteAsync();
+    }
+
+    private async void Filter_Changed(object? sender, EventArgs e)
+    {
+        if (_popunjavanjeFiltera)
+        {
+            return;
+        }
+
         await UcitajPredmeteAsync();
     }
 
@@ -276,11 +533,11 @@ public partial class MainForm : Form
         }
 
         string svojstvo = dgvPredmeti.Columns[e.ColumnIndex].DataPropertyName;
-        string vrijednost = e.Value?.ToString() ?? string.Empty;
+        string vrednost = e.Value?.ToString() ?? string.Empty;
 
         if (svojstvo == nameof(Predmet.Status))
         {
-            e.CellStyle.ForeColor = vrijednost switch
+            e.CellStyle.ForeColor = vrednost switch
             {
                 StatusPredmeta.Vracen => Color.SlateGray,
                 StatusPredmeta.Pronadjen => Color.SeaGreen,
@@ -289,7 +546,7 @@ public partial class MainForm : Form
         }
         else if (svojstvo == nameof(Predmet.Tip))
         {
-            e.CellStyle.ForeColor = vrijednost == TipPredmeta.Izgubljeno
+            e.CellStyle.ForeColor = vrednost == TipPredmeta.Izgubljeno
                 ? Color.Firebrick
                 : Color.SeaGreen;
         }

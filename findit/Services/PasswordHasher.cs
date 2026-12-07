@@ -24,7 +24,7 @@ public static class PasswordHasher
     }
 
     /// <summary>
-    /// Provjerava da li unijeta lozinka odgovara sačuvanom SHA-256 hashu.
+    /// Proverava da li uneta lozinka odgovara sačuvanom SHA-256 hashu.
     /// </summary>
     public static bool Verify(string lozinka, string ocekivaniHash)
     {

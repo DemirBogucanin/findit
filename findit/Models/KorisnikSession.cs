@@ -2,7 +2,7 @@ namespace FindIt.Models;
 
 /// <summary>
 /// Podaci o trenutno prijavljenom korisniku.
-/// Biće popunjeno nakon uspješne prijave u Koraku 3.
+/// Biće popunjeno nakon uspešne prijave u Koraku 3.
 /// </summary>
 public static class KorisnikSession
 {

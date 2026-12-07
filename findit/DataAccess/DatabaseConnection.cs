@@ -4,7 +4,7 @@ using MySql.Data.MySqlClient;
 namespace FindIt.DataAccess;
 
 /// <summary>
-/// Centralno mjesto za kreiranje i testiranje MySQL konekcija.
+/// Centralno mesto za kreiranje i testiranje MySQL konekcija.
 /// Connection string se čita iz <c>appsettings.json</c> (sekcija ConnectionStrings),
 /// a ako fajl ne postoji koristi se lokalna XAMPP konfiguracija.
 /// </summary>
@@ -13,7 +13,7 @@ public static class DatabaseConnection
     private const string ConnectionStringName = "findit_db";
 
     /// <summary>
-    /// Rezervna vrijednost za lokalni XAMPP (MySQL root bez lozinke).
+    /// Rezervna vrednost za lokalni XAMPP (MySQL root bez lozinke).
     /// Koristi se samo ako appsettings.json nije pronađen.
     /// </summary>
     private const string DefaultConnectionString =
@@ -55,7 +55,7 @@ public static class DatabaseConnection
     }
 
     /// <summary>
-    /// Sinhrona provjera konekcije. Baca izuzetak ako veza nije uspostavljena.
+    /// Sinhrona provera konekcije. Baca izuzetak ako veza nije uspostavljena.
     /// </summary>
     public static void TestConnection()
     {
@@ -64,7 +64,7 @@ public static class DatabaseConnection
     }
 
     /// <summary>
-    /// Asinhrona provjera konekcije (ne blokira UI nit).
+    /// Asinhrona provera konekcije (ne blokira UI nit).
     /// Baca izuzetak ako veza nije uspostavljena.
     /// </summary>
     public static async Task TestConnectionAsync(CancellationToken cancellationToken = default)
@@ -74,7 +74,7 @@ public static class DatabaseConnection
     }
 
     /// <summary>
-    /// Učitava connection string iz appsettings.json ili vraća rezervnu vrijednost.
+    /// Učitava connection string iz appsettings.json ili vraća rezervnu vrednost.
     /// </summary>
     private static string LoadConnectionString()
     {

@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Text;
 using FindIt.Models;
 using MySql.Data.MySqlClient;
 
@@ -34,15 +35,79 @@ public class ItemRepository
     /// <summary>
     /// Vraća sve predmete sa nazivima kategorije, lokacije i korisnika.
     /// </summary>
-    public async Task<List<Predmet>> GetAllAsync(CancellationToken cancellationToken = default)
+    public Task<List<Predmet>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        string sql = SelectSql + " ORDER BY p.datum_kreiranja DESC, p.predmet_id DESC;";
-        List<Predmet> predmeti = new();
+        return SearchAsync(new PretragaFilter(), cancellationToken);
+    }
+
+    /// <summary>
+    /// Napredna pretraga po tekstu, kategoriji, lokaciji, tipu, statusu,
+    /// datumu i korisniku. Svi uslovi su opcioni.
+    /// </summary>
+    public async Task<List<Predmet>> SearchAsync(
+        PretragaFilter filter,
+        CancellationToken cancellationToken = default)
+    {
+        StringBuilder sql = new(SelectSql);
+        sql.Append(" WHERE 1 = 1");
 
         await using MySqlConnection connection = DatabaseConnection.CreateConnection();
         await connection.OpenAsync(cancellationToken);
 
-        using MySqlCommand command = new(sql, connection);
+        using MySqlCommand command = new(string.Empty, connection);
+
+        if (!string.IsNullOrWhiteSpace(filter.Tekst))
+        {
+            sql.Append(" AND (p.naziv LIKE @tekst OR p.opis LIKE @tekst)");
+            command.Parameters.AddWithValue("@tekst", "%" + filter.Tekst.Trim() + "%");
+        }
+
+        if (filter.KategorijaId is > 0)
+        {
+            sql.Append(" AND p.kategorija_id = @kategorija_id");
+            command.Parameters.AddWithValue("@kategorija_id", filter.KategorijaId.Value);
+        }
+
+        if (filter.LokacijaId is > 0)
+        {
+            sql.Append(" AND p.lokacija_id = @lokacija_id");
+            command.Parameters.AddWithValue("@lokacija_id", filter.LokacijaId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Tip))
+        {
+            sql.Append(" AND p.tip = @tip");
+            command.Parameters.AddWithValue("@tip", filter.Tip);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Status))
+        {
+            sql.Append(" AND p.status = @status");
+            command.Parameters.AddWithValue("@status", filter.Status);
+        }
+
+        if (filter.DatumOd.HasValue)
+        {
+            sql.Append(" AND p.datum_dogadjaja >= @datum_od");
+            command.Parameters.AddWithValue("@datum_od", filter.DatumOd.Value.Date);
+        }
+
+        if (filter.DatumDo.HasValue)
+        {
+            sql.Append(" AND p.datum_dogadjaja <= @datum_do");
+            command.Parameters.AddWithValue("@datum_do", filter.DatumDo.Value.Date);
+        }
+
+        if (filter.KorisnikId is > 0)
+        {
+            sql.Append(" AND p.korisnik_id = @korisnik_id");
+            command.Parameters.AddWithValue("@korisnik_id", filter.KorisnikId.Value);
+        }
+
+        sql.Append(" ORDER BY p.datum_kreiranja DESC, p.predmet_id DESC;");
+        command.CommandText = sql.ToString();
+
+        List<Predmet> predmeti = new();
         await using DbDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
 
         while (await reader.ReadAsync(cancellationToken))
@@ -72,7 +137,38 @@ public class ItemRepository
     }
 
     /// <summary>
-    /// Upisuje novi predmet i vraća dodijeljeni ID.
+    /// Vraća predmete suprotnog tipa koji nisu vraćeni (kandidati za uparivanje).
+    /// </summary>
+    public async Task<List<Predmet>> GetByTipAsync(
+        string tip,
+        int izuzmiPredmetId,
+        CancellationToken cancellationToken = default)
+    {
+        string sql = SelectSql +
+            " WHERE p.tip = @tip AND p.predmet_id <> @id AND p.status <> @vracen" +
+            " ORDER BY p.datum_dogadjaja DESC, p.predmet_id DESC;";
+
+        await using MySqlConnection connection = DatabaseConnection.CreateConnection();
+        await connection.OpenAsync(cancellationToken);
+
+        using MySqlCommand command = new(sql, connection);
+        command.Parameters.AddWithValue("@tip", tip);
+        command.Parameters.AddWithValue("@id", izuzmiPredmetId);
+        command.Parameters.AddWithValue("@vracen", StatusPredmeta.Vracen);
+
+        List<Predmet> predmeti = new();
+        await using DbDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            predmeti.Add(Map(reader));
+        }
+
+        return predmeti;
+    }
+
+    /// <summary>
+    /// Upisuje novi predmet i vraća dodeljeni ID.
     /// </summary>
     public async Task<int> InsertAsync(Predmet predmet, CancellationToken cancellationToken = default)
     {
@@ -96,7 +192,7 @@ public class ItemRepository
     }
 
     /// <summary>
-    /// Ažurira postojeći predmet. Vraća <c>true</c> ako je red izmijenjen.
+    /// Ažurira postojeći predmet. Vraća <c>true</c> ako je red izmenjen.
     /// </summary>
     public async Task<bool> UpdateAsync(Predmet predmet, CancellationToken cancellationToken = default)
     {
@@ -120,6 +216,27 @@ public class ItemRepository
         using MySqlCommand command = new(sql, connection);
         DodajParametre(command, predmet);
         command.Parameters.AddWithValue("@predmet_id", predmet.PredmetId);
+
+        int rows = await command.ExecuteNonQueryAsync(cancellationToken);
+        return rows > 0;
+    }
+
+    /// <summary>
+    /// Menja samo status predmeta. Vraća <c>true</c> ako je red izmenjen.
+    /// </summary>
+    public async Task<bool> UpdateStatusAsync(
+        int predmetId,
+        string status,
+        CancellationToken cancellationToken = default)
+    {
+        const string sql = "UPDATE predmeti SET status = @status WHERE predmet_id = @id;";
+
+        await using MySqlConnection connection = DatabaseConnection.CreateConnection();
+        await connection.OpenAsync(cancellationToken);
+
+        using MySqlCommand command = new(sql, connection);
+        command.Parameters.AddWithValue("@status", status);
+        command.Parameters.AddWithValue("@id", predmetId);
 
         int rows = await command.ExecuteNonQueryAsync(cancellationToken);
         return rows > 0;
@@ -174,7 +291,7 @@ public class ItemRepository
                 ? null
                 : reader.GetString(reader.GetOrdinal("kontakt")),
             DatumKreiranja = reader.GetDateTime(reader.GetOrdinal("datum_kreiranja")),
-            DatumIzmjene = reader.GetDateTime(reader.GetOrdinal("datum_izmjene")),
+            DatumIzmene = reader.GetDateTime(reader.GetOrdinal("datum_izmjene")),
             KorisnikPunoIme = reader.GetString(reader.GetOrdinal("korisnik_puno_ime")),
             KategorijaNaziv = reader.GetString(reader.GetOrdinal("kategorija_naziv")),
             LokacijaNaziv = reader.GetString(reader.GetOrdinal("lokacija_naziv"))

@@ -11,7 +11,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
-        // Dijagnostički režim: provjera baze bez pokretanja forme.
+        // Dijagnostički režim: provera baze bez pokretanja forme.
         // Primjer: dotnet run --project findit -- --test-db
         if (args.Any(arg => string.Equals(arg, "--test-db", StringComparison.OrdinalIgnoreCase)))
         {
@@ -24,14 +24,14 @@ internal static class Program
     }
 
     /// <summary>
-    /// Otvara konekciju i vraća exit code 0 (uspjeh) ili 1 (greška).
+    /// Otvara konekciju i vraća exit code 0 (uspeh) ili 1 (greška).
     /// </summary>
     private static void TestDatabaseConnection()
     {
         try
         {
             DatabaseConnection.TestConnection();
-            Console.WriteLine("Konekcija sa bazom findit_db je uspješna.");
+            Console.WriteLine("Konekcija sa bazom findit_db je uspešna.");
         }
         catch (Exception ex)
         {
