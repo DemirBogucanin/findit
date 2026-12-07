@@ -1,24 +1,29 @@
 -- =====================================================================
---  FindIt - Korak 1: Dizajn relacione MySQL baze podataka
+--  FindIt - relacija MySQL baza podataka (Koraci 1-6)
 --  Predmet: Poslovni informacioni sistemi
 --  DBMS:    MySQL / MariaDB (XAMPP, phpMyAdmin)
---  Verzija: 1.0
+--  Verzija: 2.0
 --
---  Sadrzaj:
+--  Sadržaj:
 --    1. Kreiranje baze findit_db (utf8mb4)
 --    2. Tabele: korisnici, kategorije, lokacije, predmeti, poklapanja
---    3. Primarni i strani kljucevi, indeksi, CHECK ogranicenja
---    4. Testni podaci za demonstraciju (ukljucujuci parove za matching)
+--    3. Primarni i strani ključevi, indeksi, CHECK ograničenja
+--    4. Testni podaci za demonstraciju (uključujući parove za uparivanje)
 --
 --  NAPOMENA:
---    Skripta je idempotentna - moze se ponovo importovati.
---    Ponovni import BRISE postojece FindIt tabele i testne podatke!
---    Prije importa na postojecu bazu napravite backup.
+--    Skripta je idempotentna - može se ponovo importovati.
+--    Ponovni import BRIŠE postojeće FindIt tabele i testne podatke!
+--    Pre importa na postojeću bazu napravite backup.
 --
---  Testni nalozi (lozinka se cuva kao SHA-256 hash):
---    admin@findit.rs   / admin123      (uloga: Admin)
---    amar@student.rs   / korisnik123   (uloga: Korisnik)
---    lejla@student.rs  / korisnik123   (uloga: Korisnik)
+--  Testni nalozi (lozinka se čuva kao SHA-256 hash):
+--    admin@findit.rs           / admin123      (uloga: Admin)
+--    amar@student.rs           / korisnik123   (uloga: Korisnik)
+--    lejla@student.rs          / korisnik123   (uloga: Korisnik)
+--    furkan.bejtovic@student.rs / korisnik123  (uloga: Korisnik)
+--    belma.mahmutovic@student.rs / korisnik123 (uloga: Korisnik)
+--    emin.sulejmanovic@student.rs / korisnik123 (uloga: Korisnik)
+--    almasa.bogucanin@student.rs / korisnik123 (uloga: Korisnik)
+--    bekim.plojevic@student.rs / korisnik123   (uloga: Korisnik)
 -- =====================================================================
 
 SET NAMES utf8mb4;
@@ -31,7 +36,7 @@ CREATE DATABASE IF NOT EXISTS findit_db
 USE findit_db;
 
 -- ---------------------------------------------------------------------
--- 0. Ciscenje postojecih tabela (i starijih verzija seme)
+-- 0. Čišćenje postojećih tabela (i starijih verzija šeme)
 -- ---------------------------------------------------------------------
 SET FOREIGN_KEY_CHECKS = 0;
 
@@ -41,7 +46,7 @@ DROP TABLE IF EXISTS lokacije;
 DROP TABLE IF EXISTS kategorije;
 DROP TABLE IF EXISTS korisnici;
 
--- Starije (singularne) tabele iz ranijih pokusaja - uklanjaju se radi cistog stanja.
+-- Starije (singularne) tabele iz ranijih pokušaja - uklanjaju se radi čistog stanja.
 DROP TABLE IF EXISTS poklapanje;
 DROP TABLE IF EXISTS prijava;
 DROP TABLE IF EXISTS lokacija;
@@ -54,8 +59,8 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- ---------------------------------------------------------------------
 -- 1. KORISNICI
 --    Uloge: Admin (administracija) i Korisnik (student/osoba).
---    Lozinka se cuva iskljucivo kao SHA-256 hash (64 hex znaka),
---    nikada kao obican tekst.
+--    Lozinka se čuva isključivo kao SHA-256 hash (64 hex znaka),
+--    nikada kao običan tekst.
 -- ---------------------------------------------------------------------
 CREATE TABLE korisnici (
     korisnik_id         INT             NOT NULL AUTO_INCREMENT,
@@ -75,7 +80,7 @@ CREATE TABLE korisnici (
 
 -- ---------------------------------------------------------------------
 -- 2. KATEGORIJE
---    Sifrarnik kategorija predmeta (Telefoni, Novcanici, Kljucevi...).
+--    Šifrarnik kategorija predmeta (Telefoni, Novčanici, Ključevi...).
 -- ---------------------------------------------------------------------
 CREATE TABLE kategorije (
     kategorija_id   INT             NOT NULL AUTO_INCREMENT,
@@ -89,7 +94,7 @@ CREATE TABLE kategorije (
 
 -- ---------------------------------------------------------------------
 -- 3. LOKACIJE
---    Sifrarnik lokacija na fakultetu (Amfiteatar A, Biblioteka...).
+--    Šifrarnik lokacija na fakultetu (Amfiteatar A, Biblioteka...).
 -- ---------------------------------------------------------------------
 CREATE TABLE lokacije (
     lokacija_id     INT             NOT NULL AUTO_INCREMENT,
@@ -102,10 +107,10 @@ CREATE TABLE lokacije (
   COLLATE = utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
--- 4. PREDMETI (prijave izgubljenih i pronadjenih stvari)
+-- 4. PREDMETI (prijave izgubljenih i pronađenih stvari)
 --    tip:    Izgubljeno | Nađeno
 --    status: Aktivan | Pronađen | Vraćen
---    FULLTEXT indeks sluzi za pretragu po kljucnim rijecima
+--    FULLTEXT indeks služi za pretragu po ključnim rečima
 --    i za algoritam automatskog uparivanja (Korak 5).
 -- ---------------------------------------------------------------------
 CREATE TABLE predmeti (
@@ -145,10 +150,10 @@ CREATE TABLE predmeti (
 
 -- ---------------------------------------------------------------------
 -- 5. POKLAPANJA
---    Veza izmedju jednog izgubljenog i jednog pronadjenog predmeta.
+--    Veza između jednog izgubljenog i jednog pronađenog predmeta.
 --    procenat_slicnosti: rezultat MatchingService algoritma (0-100).
 --    status: Predloženo | Potvrđeno | Odbijeno.
---    UNIQUE sprecava dupliranje istog para.
+--    UNIQUE sprečava dupliranje istog para.
 -- ---------------------------------------------------------------------
 CREATE TABLE poklapanja (
     poklapanje_id       INT             NOT NULL AUTO_INCREMENT,
@@ -190,9 +195,19 @@ VALUES
     (2, 'Amar', 'Hodžić', 'amar@student.rs',
      SHA2('korisnik123', 256), '061 111 222', 'Korisnik'),
     (3, 'Lejla', 'Karić', 'lejla@student.rs',
-     SHA2('korisnik123', 256), '062 333 444', 'Korisnik');
+     SHA2('korisnik123', 256), '062 333 444', 'Korisnik'),
+    (4, 'Furkan', 'Bejtović', 'furkan.bejtovic@student.rs',
+     SHA2('korisnik123', 256), '060 111 001', 'Korisnik'),
+    (5, 'Belma', 'Mahmutović', 'belma.mahmutovic@student.rs',
+     SHA2('korisnik123', 256), '060 111 002', 'Korisnik'),
+    (6, 'Emin', 'Sulejmanović', 'emin.sulejmanovic@student.rs',
+     SHA2('korisnik123', 256), '060 111 003', 'Korisnik'),
+    (7, 'Almasa', 'Bogućanin', 'almasa.bogucanin@student.rs',
+     SHA2('korisnik123', 256), '060 111 004', 'Korisnik'),
+    (8, 'Bekim', 'Plojević', 'bekim.plojevic@student.rs',
+     SHA2('korisnik123', 256), '060 111 005', 'Korisnik');
 
-ALTER TABLE korisnici AUTO_INCREMENT = 4;
+ALTER TABLE korisnici AUTO_INCREMENT = 9;
 
 -- ---------------------------------------------------------------------
 -- Kategorije
@@ -204,7 +219,7 @@ INSERT INTO kategorije (kategorija_id, naziv, opis) VALUES
     (4, 'Dokumenti',             'Lične karte, indeksi, studentske knjižice'),
     (5, 'Torbe i ruksaci',       'Torbe, ruksaci i putne torbe'),
     (6, 'Elektronika',           'Laptopi, tableti, slušalice i punjači'),
-    (7, 'Odjeća',                'Jakne, džemperi, šalovi i ostala odjeća'),
+    (7, 'Odeća',                'Jakne, džemperi, šalovi i ostala odeća'),
     (8, 'Ostalo',                'Predmeti koji ne pripadaju drugim kategorijama');
 
 ALTER TABLE kategorije AUTO_INCREMENT = 9;
@@ -225,9 +240,9 @@ ALTER TABLE lokacije AUTO_INCREMENT = 8;
 
 -- ---------------------------------------------------------------------
 -- Predmeti
---   Par 1 (Samsung telefon)         -> izgubljen (2) / nadjen (3)
---   Par 2 (kljucevi)                -> izgubljen (3) / nadjen (4)
---   Par 3 (novcanik, vracen)        -> izgubljen (2) / nadjen (3)
+--   Par 1 (Samsung telefon)         -> izgubljen (2) / nađen (3)
+--   Par 2 (ključevi)                -> izgubljen (3) / nađen (4)
+--   Par 3 (novčanik, vraćen)        -> izgubljen (2) / nađen (3)
 -- ---------------------------------------------------------------------
 INSERT INTO predmeti
     (predmet_id, korisnik_id, kategorija_id, lokacija_id, tip, naziv, opis,
@@ -242,7 +257,7 @@ VALUES
      '2026-11-19', 'Aktivan', 'lejla@student.rs'),
 
     (3, 2, 3, 3, 'Izgubljeno', 'Svežanj ključeva sa crvenim privjeskom',
-     'Tri ključa na prstenu sa crvenim privjeskom u obliku auta. Izgubljeni nakon ručka u kanti.',
+     'Tri ključa na prstenu sa crvenim privjeskom u obliku auta. Izgubljeni nakon ručka u kantini.',
      '2026-11-15', 'Aktivan', 'amar@student.rs'),
 
     (4, 3, 3, 4, 'Nađeno', 'Ključevi sa crvenim privjeskom',
@@ -262,7 +277,7 @@ VALUES
      '2026-11-21', 'Aktivan', 'amar@student.rs'),
 
     (8, 3, 6, 5, 'Nađeno', 'Bežične slušalice JBL',
-     'Nađene bijele bežične slušalice JBL u svlačionici sportskog centra.',
+     'Nađene bele bežične slušalice JBL u svlačionici sportskog centra.',
      '2026-11-20', 'Aktivan', 'lejla@student.rs');
 
 ALTER TABLE predmeti AUTO_INCREMENT = 9;
